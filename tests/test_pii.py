@@ -113,3 +113,22 @@ def test_leak_block_logs_no_raw_pii(analyzer, caplog, monkeypatch):
         make_client(analyzer, []).complete(
             "doc-t5", [{"role": "user", "content": SAMPLE}])
     assert "Jane Smith" not in caplog.text
+
+# ---------- fixes from the adversarial probe ----------
+@pytest.mark.parametrize("text,secret", [
+    ("Agreement for JANE SMITH today.", "JANE SMITH"),
+    ("Client Rajesh Kumar approved the transfer.", "Rajesh Kumar"),
+    ("Account 99120045 is overdrawn.", "99120045"),
+    ("Lives at Flat 4B, Linking Road, Bandra West.", "Linking Road"),
+    ("Rajesh Kumar holds Rs. 5,00,000 in the fund.", "5,00,000"),
+])
+def test_probe_fixes(analyzer, text, secret):
+    assert secret not in mask(text, analyzer).masked_text
+
+
+@pytest.mark.parametrize("text,survivor", [
+    ("Filed with the SEC and FINRA under SEC RULE 2210.", "SEC RULE 2210"),
+    ("This Client Agreement was signed.", "Agreement"),
+])
+def test_new_rules_do_not_overmask(analyzer, text, survivor):
+    assert survivor in mask(text, analyzer).masked_text
