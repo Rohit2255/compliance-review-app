@@ -1,15 +1,33 @@
+import logging
 import os
 import uuid
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from app.inspection.agent import PROMPT_VERSION, analyze_document
+from app.inspection.rehydrate import rehydrate
+from app.llm.masked_client import MaskedLlmClient
 from app.pii.detector import build_analyzer
 from app.pii.masker import mask, unmask
-from app.pii.store import load_document, load_mapping, save_document, save_mapping
+from app.pii.store import (load_cached_analysis, load_document, load_mapping,
+                           save_cached_analysis, save_document, save_mapping)
+from app.rules.loader import load_rules
+
+load_dotenv()
+logger = logging.getLogger("compliance")
 
 app = FastAPI(title="Compliance Review App")
 analyzer = build_analyzer()
+
+
+def get_model() -> str:
+    return os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+
+
+def get_client() -> MaskedLlmClient:
+    return MaskedLlmClient(analyzer, os.environ["GROQ_API_KEY"], get_model())
 
 
 class UploadBody(BaseModel):
@@ -40,6 +58,35 @@ def get_rehydrated(document_id: str):
         return {"text": unmask(load_document(document_id), load_mapping(document_id))}
     except KeyError:
         raise HTTPException(404, "Document not found")
+
+
+@app.post("/documents/{document_id}/analyze")
+def analyze(document_id: str):
+    try:
+        masked = load_document(document_id)
+        mapping = load_mapping(document_id)
+    except KeyError:
+        raise HTTPException(404, "Document not found")
+
+    model = get_model()
+    result = load_cached_analysis(document_id, PROMPT_VERSION, model)
+    from_cache = result is not None
+
+    if result is None:
+        try:
+            valid, discarded = analyze_document(document_id, masked, get_client(), load_rules())
+        except Exception as e:  # AI down, rate-limited, bad key, leak guard...
+            logger.error("Analysis failed for %s: %s", document_id, type(e).__name__)
+            return {"status": "ai_unavailable",
+                    "message": "AI analysis is unavailable right now. "
+                               "The document can still be reviewed manually.",
+                    "text": unmask(masked, mapping), "flags": []}
+        result = {"flags": valid, "discarded_count": len(discarded)}
+        save_cached_analysis(document_id, PROMPT_VERSION, model, result)
+
+    text, flags = rehydrate(masked, mapping, result["flags"])
+    return {"status": "ok", "from_cache": from_cache, "text": text, "flags": flags,
+            "discarded_count": result["discarded_count"]}
 
 
 @app.get("/dev/payload/{document_id}")
