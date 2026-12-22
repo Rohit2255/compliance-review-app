@@ -1,0 +1,22 @@
+[
+  {"rule_id": "FINRA-2210", "title": "No guaranteed returns", "severity": "CRITICAL",
+   "description": "Promising guaranteed returns or claims of zero or no risk is prohibited."},
+  {"rule_id": "FINRA-2210-2", "title": "Exaggerated or promissory claims", "severity": "HIGH",
+   "description": "Statements that are exaggerated, promissory or unwarranted, such as 'risk-free' or 'can't lose', are prohibited."},
+  {"rule_id": "FINRA-2210-3", "title": "Misleading performance claims", "severity": "HIGH",
+   "description": "Performance figures presented without fair context, or cherry-picked time periods, are prohibited."},
+  {"rule_id": "SEC-206", "title": "Fraudulent or deceptive practices", "severity": "CRITICAL",
+   "description": "Language that conceals material facts or misleads clients about fees, risks or conflicts of interest is prohibited."},
+  {"rule_id": "SEC-482", "title": "Unapproved testimonials", "severity": "MEDIUM",
+   "description": "Client testimonials or endorsements require specific disclosures and prior approval."},
+  {"rule_id": "FINRA-2111", "title": "Suitability claims", "severity": "HIGH",
+   "description": "Claiming a product is suitable for all investors without assessing the client's profile is prohibited."},
+  {"rule_id": "SEC-FEE-1", "title": "Hidden fees", "severity": "HIGH",
+   "description": "Fees and charges must not be hidden, minimised or described as 'no cost' when they exist."},
+  {"rule_id": "FINRA-2220", "title": "Misleading comparisons", "severity": "MEDIUM",
+   "description": "Comparisons to other products or indices must be fair and not omit material differences."},
+  {"rule_id": "FINRA-2210-URG", "title": "Pressure and urgency tactics", "severity": "MEDIUM",
+   "description": "High-pressure language urging immediate investment, such as 'act now' or 'limited time', is prohibited."},
+  {"rule_id": "PRIV-GDPR-1", "title": "Data sharing without consent", "severity": "HIGH",
+   "description": "Language permitting sharing of client personal data with third parties without explicit consent is prohibited."}
+]
