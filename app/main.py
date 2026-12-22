@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from app.decisions import router as decisions_router
 from app.inspection.agent import PROMPT_VERSION, analyze_document
 from app.inspection.rehydrate import rehydrate
 from app.llm.masked_client import MaskedLlmClient
@@ -19,6 +20,7 @@ load_dotenv()
 logger = logging.getLogger("compliance")
 
 app = FastAPI(title="Compliance Review App")
+app.include_router(decisions_router)
 analyzer = build_analyzer()
 
 
