@@ -132,3 +132,41 @@ def test_probe_fixes(analyzer, text, secret):
 ])
 def test_new_rules_do_not_overmask(analyzer, text, survivor):
     assert survivor in mask(text, analyzer).masked_text
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+SAMPLE = open("fixtures/sample_agreement.txt", encoding="ascii").read()
+
+
+def upload():
+    r = client.post("/documents", json={"text": SAMPLE})
+    assert r.status_code == 200
+    return r.json()["document_id"]
+
+
+def test_masked_view_has_no_raw_pii():
+    doc_id = upload()
+    text = client.get(f"/documents/{doc_id}/masked").json()["text"]
+    for raw in ["Jane Smith", "987-65-4321", "AC-99120"]:
+        assert raw not in text
+    assert "[CLIENT_1]" in text
+
+
+def test_rehydrated_view_restores_original():
+    doc_id = upload()
+    assert client.get(f"/documents/{doc_id}/rehydrated").json()["text"] == SAMPLE
+
+
+def test_dev_viewer_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("DEV_MODE", raising=False)
+    assert client.get(f"/dev/payload/{upload()}").status_code == 404
+
+
+def test_dev_viewer_shows_tokens_not_values(monkeypatch):
+    monkeypatch.setenv("DEV_MODE", "1")
+    body = client.get(f"/dev/payload/{upload()}").json()
+    assert "[CLIENT_1]" in body["tokens"]
+    assert "Jane Smith" not in str(body)
