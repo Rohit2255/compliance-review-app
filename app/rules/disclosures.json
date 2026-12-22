@@ -1,0 +1,17 @@
+[
+  {"disclosure_id": "DISC-09", "title": "Past performance disclaimer",
+   "text": "Past performance does not guarantee future results.",
+   "required_for": ["INVESTMENT_AGREEMENT", "NEWSLETTER", "BROCHURE"]},
+  {"disclosure_id": "DISC-01", "title": "Risk of loss",
+   "text": "Investing involves risk, including the possible loss of principal.",
+   "required_for": ["INVESTMENT_AGREEMENT", "NEWSLETTER", "BROCHURE", "ACCOUNT_AGREEMENT"]},
+  {"disclosure_id": "DISC-03", "title": "Not FDIC insured",
+   "text": "Investments are not FDIC insured, are not bank guaranteed and may lose value.",
+   "required_for": ["INVESTMENT_AGREEMENT", "ACCOUNT_AGREEMENT", "BROCHURE"]},
+  {"disclosure_id": "DISC-05", "title": "Fees disclosure",
+   "text": "Fees and expenses apply and will reduce your returns; see the fee schedule for details.",
+   "required_for": ["INVESTMENT_AGREEMENT", "ACCOUNT_AGREEMENT"]},
+  {"disclosure_id": "DISC-12", "title": "Not investment advice",
+   "text": "This material is for informational purposes only and does not constitute investment advice.",
+   "required_for": ["NEWSLETTER"]}
+]

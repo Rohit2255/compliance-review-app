@@ -18,6 +18,14 @@ def rehydrate(masked_text: str, mapping: dict, flags: list) -> tuple[str, list]:
 
     out = []
     for f in flags:
+        if f.get("start") is None:
+            out.append(f)
+            continue
         start, end = convert(f["start"]), convert(f["end"])
-        out.append({**f, "start": start, "end": end, "passage": text[start:end]})
+        nf = {**f, "start": start, "end": end}
+        if f.get("passage") is not None:
+            nf["passage"] = text[start:end]
+        if f.get("closest_passage") is not None:
+            nf["closest_passage"] = text[start:end]
+        out.append(nf)
     return text, out

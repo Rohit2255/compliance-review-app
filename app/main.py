@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from app.decisions import router as decisions_router
+from app.embeddings import embed
 from app.inspection.agent import PROMPT_VERSION, analyze_document
 from app.inspection.rehydrate import rehydrate
 from app.llm.masked_client import MaskedLlmClient
@@ -14,6 +15,7 @@ from app.pii.detector import build_analyzer
 from app.pii.masker import mask, unmask
 from app.pii.store import (load_cached_analysis, load_document, load_mapping,
                            save_cached_analysis, save_document, save_mapping)
+from app.rules.absence import check_absences
 from app.rules.loader import load_rules
 
 load_dotenv()
@@ -63,7 +65,7 @@ def get_rehydrated(document_id: str):
 
 
 @app.post("/documents/{document_id}/analyze")
-def analyze(document_id: str):
+def analyze(document_id: str, doc_type: str = "INVESTMENT_AGREEMENT"):
     try:
         masked = load_document(document_id)
         mapping = load_mapping(document_id)
@@ -86,9 +88,16 @@ def analyze(document_id: str):
         result = {"flags": valid, "discarded_count": len(discarded)}
         save_cached_analysis(document_id, PROMPT_VERSION, model, result)
 
-    text, flags = rehydrate(masked, mapping, result["flags"])
-    return {"status": "ok", "from_cache": from_cache, "text": text, "flags": flags,
-            "discarded_count": result["discarded_count"]}
+    # Missing-disclosure check: runs locally on the masked text, never cached.
+    try:
+        absences = check_absences(masked, doc_type, embed)
+    except Exception as e:
+        logger.error("Absence check failed for %s: %s", document_id, type(e).__name__)
+        absences = []
+
+    text, flags = rehydrate(masked, mapping, result["flags"] + absences)
+    return {"status": "ok", "from_cache": from_cache, "doc_type": doc_type,
+            "text": text, "flags": flags, "discarded_count": result["discarded_count"]}
 
 
 @app.get("/dev/payload/{document_id}")
