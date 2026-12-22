@@ -17,12 +17,14 @@ from app.pii.store import (load_cached_analysis, load_document, load_mapping,
                            save_cached_analysis, save_document, save_mapping)
 from app.rules.absence import check_absences
 from app.rules.loader import load_rules
+from app.precedents_api import router as precedents_router
 
 load_dotenv()
 logger = logging.getLogger("compliance")
 
 app = FastAPI(title="Compliance Review App")
 app.include_router(decisions_router)
+app.include_router(precedents_router)
 analyzer = build_analyzer()
 
 

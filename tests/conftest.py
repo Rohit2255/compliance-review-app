@@ -30,5 +30,7 @@ def temp_db(tmp_path, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def fake_embeddings(monkeypatch):
+    import app.embeddings as embeddings
     import app.main as main
     monkeypatch.setattr(main, "embed", fake_embed)
+    monkeypatch.setattr(embeddings, "embed", fake_embed)
