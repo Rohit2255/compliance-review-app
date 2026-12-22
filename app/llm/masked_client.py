@@ -1,10 +1,10 @@
 import json
-
+import logging
 import httpx
 
 from app.pii.masker import mask
 from app.pii.store import load_mapping, save_mapping
-
+logger = logging.getLogger("masked_llm")
 
 class PiiLeakError(Exception):
     """Raised when raw PII is found in an outbound payload. Never includes the value."""
@@ -40,8 +40,11 @@ class MaskedLlmClient:
 
         # Fail closed: if any known raw value survived, do not send.
         if any(value in body for value in mapping.values()):
+            logger.error("Blocked outbound request for document %s: unmasked PII detected",
+                         document_id)
             raise PiiLeakError("Unmasked PII detected in outbound payload; request blocked.")
 
+        logger.info("Outbound LLM request for document %s: %s", document_id, body)
         resp = self.http.post("/chat/completions", content=body)
         resp.raise_for_status()
         return resp.json()["choices"][0]["message"]["content"]  # still masked

@@ -71,3 +71,45 @@ def test_leak_guard_blocks_request(analyzer, monkeypatch):
         client.complete("doc-t3", [{"role": "user", "content": SAMPLE}])
     assert captured == []                  # nothing was sent
     assert "Jane Smith" not in str(exc.value)  # error message does not leak either
+
+# ---------- more PII types ----------
+@pytest.mark.parametrize("raw", [
+    "robert.chen@example.com",
+    "212-456-7890",
+    "12 Park Avenue",
+    "$250,000",
+])
+def test_other_pii_types_masked(analyzer, raw):
+    text = f"Robert Chen can be reached at {raw}. Robert Chen holds a balance of $250,000."
+    masked = mask(text, analyzer).masked_text
+    assert raw not in masked
+
+
+def test_fund_terms_not_masked(analyzer):
+    text = "The minimum investment is $10,000 and the fund tracks the S&P 500."
+    masked = mask(text, analyzer).masked_text
+    assert "$10,000" in masked and "S&P 500" in masked   
+
+import logging
+
+
+def test_logs_contain_only_masked_text(analyzer, caplog):
+    caplog.set_level(logging.DEBUG)
+    captured = []
+    make_client(analyzer, captured).complete(
+        "doc-t4", [{"role": "user", "content": SAMPLE}])
+    assert "[CLIENT_1]" in caplog.text            # something was logged
+    for raw in RAW_PII:
+        assert raw not in caplog.text
+
+
+def test_leak_block_logs_no_raw_pii(analyzer, caplog, monkeypatch):
+    caplog.set_level(logging.DEBUG)
+    from app.llm import masked_client
+    from app.pii.masker import MaskResult
+    monkeypatch.setattr(masked_client, "mask",
+                        lambda text, a, m=None: MaskResult(text, {"[CLIENT_1]": "Jane Smith"}))
+    with pytest.raises(PiiLeakError):
+        make_client(analyzer, []).complete(
+            "doc-t5", [{"role": "user", "content": SAMPLE}])
+    assert "Jane Smith" not in caplog.text
