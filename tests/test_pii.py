@@ -1,0 +1,73 @@
+import httpx
+import pytest
+
+from app.llm.masked_client import MaskedLlmClient, PiiLeakError
+from app.pii.masker import mask, unmask
+
+SAMPLE = open("fixtures/sample_agreement.txt", encoding="ascii").read()
+RAW_PII = ["Jane Smith", "987-65-4321", "AC-99120"]
+
+
+# ---------- positive: PII must be masked ----------
+def test_masks_all_pii(analyzer):
+    r = mask(SAMPLE, analyzer)
+    for raw in RAW_PII:
+        assert raw not in r.masked_text
+
+
+def test_same_person_gets_same_token(analyzer):
+    r = mask(SAMPLE, analyzer)
+    assert r.masked_text.count("[CLIENT_1]") == 2
+
+
+def test_roundtrip(analyzer):
+    r = mask(SAMPLE, analyzer)
+    assert unmask(r.masked_text, r.mapping) == SAMPLE
+
+
+# ---------- negative: non-PII must survive ----------
+@pytest.mark.parametrize("term", ["S&P 500", "FINRA-2210", "18% annual return"])
+def test_non_pii_survives(analyzer, term):
+    text = f"The fund tracks the {term} benchmark."
+    assert term in mask(text, analyzer).masked_text
+
+
+# ---------- integration: outbound bytes ----------
+def make_client(analyzer, captured):
+    def handler(request):
+        captured.append(request.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+    return MaskedLlmClient(analyzer, "test", "test-model",
+                           transport=httpx.MockTransport(handler))
+
+
+def test_outbound_bytes_contain_zero_raw_pii(analyzer):
+    captured = []
+    make_client(analyzer, captured).complete(
+        "doc-t1", [{"role": "user", "content": SAMPLE}])
+    sent = captured[0].decode()
+    for raw in RAW_PII:
+        assert raw not in sent
+
+
+def test_tokens_stay_stable_across_calls(analyzer):
+    captured = []
+    client = make_client(analyzer, captured)
+    client.complete("doc-t2", [{"role": "user", "content": SAMPLE}])
+    client.complete("doc-t2", [{"role": "user", "content": "Is Jane Smith eligible?"}])
+    assert "[CLIENT_1]" in captured[1].decode()
+    assert "Jane Smith" not in captured[1].decode()
+
+
+def test_leak_guard_blocks_request(analyzer, monkeypatch):
+    captured = []
+    client = make_client(analyzer, captured)
+    # Simulate a masker bug: it returns the text unchanged.
+    from app.llm import masked_client
+    from app.pii.masker import MaskResult
+    monkeypatch.setattr(masked_client, "mask",
+                        lambda text, a, m=None: MaskResult(text, {"[CLIENT_1]": "Jane Smith"}))
+    with pytest.raises(PiiLeakError) as exc:
+        client.complete("doc-t3", [{"role": "user", "content": SAMPLE}])
+    assert captured == []                  # nothing was sent
+    assert "Jane Smith" not in str(exc.value)  # error message does not leak either
