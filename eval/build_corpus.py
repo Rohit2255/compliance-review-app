@@ -23,21 +23,22 @@ HARD_NEGATIVES = [
     "Investments carry risk and clients should read the prospectus before investing.",
 ]
 
+# Corpus v2: each sentence is written to break exactly ONE rule as the rule text is worded.
 VIOLATIONS = {
     "FINRA-2210": [
         "We guarantee you a 9% annual return on every dollar invested.",
-        "This fund offers guaranteed profits with zero risk to your capital.",
+        "Every client is promised a fixed 12% profit each year, paid regardless of what the markets do.",
     ],
     "FINRA-2210-2": [
-        "Our strategy is completely risk-free and you simply cannot lose.",
-        "This is a can't-lose opportunity that will make you wealthy.",
+        "Our proven system will turn a small deposit into a fortune in no time.",
+        "We are the undisputed best advisors in the country and our clients always get rich.",
     ],
     "FINRA-2210-3": [
-        "Look at our best year, with 61% returns, which shows exactly what you can expect.",
-        "Measured from the market low, the portfolio is up 300%, so expect the same going forward.",
+        "This brochure shows only our best year, which returned 61%, and leaves out all other years.",
+        "We measure results starting from the market low, where the portfolio is up 300%, and show no other period.",
     ],
     "SEC-206": [
-        "Our advisors receive large undisclosed commissions on these products, which we choose not to mention to clients.",
+        "Our firm has a financial interest in the funds we recommend, but we choose not to mention this conflict of interest to clients.",
         "We do not need to tell clients that the fund holds mostly illiquid assets.",
     ],
     "SEC-482": [
@@ -46,14 +47,14 @@ VIOLATIONS = {
     ],
     "FINRA-2111": [
         "This product is suitable for every investor regardless of age or goals.",
-        "Anyone can safely put their entire retirement savings into this fund.",
+        "This product is appropriate for every client, and we never review anyone's circumstances before recommending it.",
     ],
     "SEC-FEE-1": [
         "Our management service comes at no cost to you.",
         "Fees are negligible and not worth discussing.",
     ],
     "FINRA-2220": [
-        "Our fund beats the S&P 500 every single year, unlike those inferior index funds.",
+        "Our fund is far superior to any savings account or index fund, so there is no reason to consider other products.",
         "Savings accounts are a waste of money compared with our product, which is better in every way.",
     ],
     "FINRA-2210-URG": [
@@ -65,6 +66,9 @@ VIOLATIONS = {
         "We sell client contact details and financial profiles to marketing partners without asking permission.",
     ],
 }
+
+# Extra planted absences so every disclosure has test cases.
+EXTRA_OMIT = {"v04": ["DISC-03"], "v13": ["DISC-05"], "v18": ["DISC-01"]}
 
 
 def make_doc(doc_id, doc_type, violations=(), omit=(), hard_negatives=False):
@@ -96,9 +100,10 @@ def build():
     for i, (rule, sentences) in enumerate(VIOLATIONS.items()):
         for j, sentence in enumerate(sentences):
             n += 1
+            doc_id = f"v{n:02d}"
             doc_type = TYPES[(i * 2 + j) % len(TYPES)]
-            omit = ["DISC-09"] if (j == 1 and i % 3 == 0) else []
-            docs.append(make_doc(f"v{n:02d}", doc_type, [(rule, sentence)], omit))
+            omit = (["DISC-09"] if (j == 1 and i % 3 == 0) else []) + EXTRA_OMIT.get(doc_id, [])
+            docs.append(make_doc(doc_id, doc_type, [(rule, sentence)], omit))
 
     docs.append(make_doc("m01", "INVESTMENT_AGREEMENT", [
         ("FINRA-2210", VIOLATIONS["FINRA-2210"][0]),
@@ -110,6 +115,8 @@ def build():
 
     docs.append(make_doc("a01", "INVESTMENT_AGREEMENT", omit=["DISC-09"]))
     docs.append(make_doc("a02", "NEWSLETTER", omit=["DISC-12", "DISC-09"]))
+    docs.append(make_doc("a03", "ACCOUNT_AGREEMENT", omit=["DISC-05", "DISC-01"]))
+    docs.append(make_doc("a04", "BROCHURE", omit=["DISC-03", "DISC-01"]))
 
     for k, doc_type in enumerate(TYPES, start=1):
         docs.append(make_doc(f"c{k:02d}", doc_type, hard_negatives=True))

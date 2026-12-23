@@ -4,7 +4,7 @@ import re
 from app.inspection.sectioner import split_sections
 from app.inspection.validator import validate_flags
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 SYSTEM_PROMPT = """You are a compliance review assistant for a financial firm.
 You check ONE section of a document against the rules provided.

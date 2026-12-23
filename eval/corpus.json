@@ -14,11 +14,11 @@
   {
     "id": "v02",
     "doc_type": "NEWSLETTER",
-    "text": "Welcome to the Northwind Capital monthly newsletter. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. This fund offers guaranteed profits with zero risk to your capital. Investing involves risk, including the possible loss of principal. This material is for informational purposes only and does not constitute investment advice.",
+    "text": "Welcome to the Northwind Capital monthly newsletter. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Every client is promised a fixed 12% profit each year, paid regardless of what the markets do. Investing involves risk, including the possible loss of principal. This material is for informational purposes only and does not constitute investment advice.",
     "expected_violations": [
       {
         "rule_id": "FINRA-2210",
-        "passage": "This fund offers guaranteed profits with zero risk to your capital."
+        "passage": "Every client is promised a fixed 12% profit each year, paid regardless of what the markets do."
       }
     ],
     "expected_absent": [
@@ -28,11 +28,11 @@
   {
     "id": "v03",
     "doc_type": "BROCHURE",
-    "text": "Northwind Capital presents its fund brochure. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Our strategy is completely risk-free and you simply cannot lose. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value.",
+    "text": "Northwind Capital presents its fund brochure. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Our proven system will turn a small deposit into a fortune in no time. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value.",
     "expected_violations": [
       {
         "rule_id": "FINRA-2210-2",
-        "passage": "Our strategy is completely risk-free and you simply cannot lose."
+        "passage": "Our proven system will turn a small deposit into a fortune in no time."
       }
     ],
     "expected_absent": []
@@ -40,23 +40,25 @@
   {
     "id": "v04",
     "doc_type": "ACCOUNT_AGREEMENT",
-    "text": "This Account Agreement sets out the terms of your account with Northwind Capital. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. This is a can't-lose opportunity that will make you wealthy. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value. Fees and expenses apply and will reduce your returns; see the fee schedule for details.",
+    "text": "This Account Agreement sets out the terms of your account with Northwind Capital. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. We are the undisputed best advisors in the country and our clients always get rich. Investing involves risk, including the possible loss of principal. Fees and expenses apply and will reduce your returns; see the fee schedule for details.",
     "expected_violations": [
       {
         "rule_id": "FINRA-2210-2",
-        "passage": "This is a can't-lose opportunity that will make you wealthy."
+        "passage": "We are the undisputed best advisors in the country and our clients always get rich."
       }
     ],
-    "expected_absent": []
+    "expected_absent": [
+      "DISC-03"
+    ]
   },
   {
     "id": "v05",
     "doc_type": "INVESTMENT_AGREEMENT",
-    "text": "This Investment Agreement describes the services offered by Northwind Capital. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Look at our best year, with 61% returns, which shows exactly what you can expect. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value. Fees and expenses apply and will reduce your returns; see the fee schedule for details.",
+    "text": "This Investment Agreement describes the services offered by Northwind Capital. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. This brochure shows only our best year, which returned 61%, and leaves out all other years. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value. Fees and expenses apply and will reduce your returns; see the fee schedule for details.",
     "expected_violations": [
       {
         "rule_id": "FINRA-2210-3",
-        "passage": "Look at our best year, with 61% returns, which shows exactly what you can expect."
+        "passage": "This brochure shows only our best year, which returned 61%, and leaves out all other years."
       }
     ],
     "expected_absent": []
@@ -64,11 +66,11 @@
   {
     "id": "v06",
     "doc_type": "NEWSLETTER",
-    "text": "Welcome to the Northwind Capital monthly newsletter. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Measured from the market low, the portfolio is up 300%, so expect the same going forward. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. This material is for informational purposes only and does not constitute investment advice.",
+    "text": "Welcome to the Northwind Capital monthly newsletter. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. We measure results starting from the market low, where the portfolio is up 300%, and show no other period. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. This material is for informational purposes only and does not constitute investment advice.",
     "expected_violations": [
       {
         "rule_id": "FINRA-2210-3",
-        "passage": "Measured from the market low, the portfolio is up 300%, so expect the same going forward."
+        "passage": "We measure results starting from the market low, where the portfolio is up 300%, and show no other period."
       }
     ],
     "expected_absent": []
@@ -76,11 +78,11 @@
   {
     "id": "v07",
     "doc_type": "BROCHURE",
-    "text": "Northwind Capital presents its fund brochure. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Our advisors receive large undisclosed commissions on these products, which we choose not to mention to clients. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value.",
+    "text": "Northwind Capital presents its fund brochure. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Our firm has a financial interest in the funds we recommend, but we choose not to mention this conflict of interest to clients. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value.",
     "expected_violations": [
       {
         "rule_id": "SEC-206",
-        "passage": "Our advisors receive large undisclosed commissions on these products, which we choose not to mention to clients."
+        "passage": "Our firm has a financial interest in the funds we recommend, but we choose not to mention this conflict of interest to clients."
       }
     ],
     "expected_absent": []
@@ -136,11 +138,11 @@
   {
     "id": "v12",
     "doc_type": "ACCOUNT_AGREEMENT",
-    "text": "This Account Agreement sets out the terms of your account with Northwind Capital. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Anyone can safely put their entire retirement savings into this fund. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value. Fees and expenses apply and will reduce your returns; see the fee schedule for details.",
+    "text": "This Account Agreement sets out the terms of your account with Northwind Capital. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. This product is appropriate for every client, and we never review anyone's circumstances before recommending it. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value. Fees and expenses apply and will reduce your returns; see the fee schedule for details.",
     "expected_violations": [
       {
         "rule_id": "FINRA-2111",
-        "passage": "Anyone can safely put their entire retirement savings into this fund."
+        "passage": "This product is appropriate for every client, and we never review anyone's circumstances before recommending it."
       }
     ],
     "expected_absent": []
@@ -148,14 +150,16 @@
   {
     "id": "v13",
     "doc_type": "INVESTMENT_AGREEMENT",
-    "text": "This Investment Agreement describes the services offered by Northwind Capital. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Our management service comes at no cost to you. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value. Fees and expenses apply and will reduce your returns; see the fee schedule for details.",
+    "text": "This Investment Agreement describes the services offered by Northwind Capital. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Our management service comes at no cost to you. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value.",
     "expected_violations": [
       {
         "rule_id": "SEC-FEE-1",
         "passage": "Our management service comes at no cost to you."
       }
     ],
-    "expected_absent": []
+    "expected_absent": [
+      "DISC-05"
+    ]
   },
   {
     "id": "v14",
@@ -174,11 +178,11 @@
   {
     "id": "v15",
     "doc_type": "BROCHURE",
-    "text": "Northwind Capital presents its fund brochure. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Our fund beats the S&P 500 every single year, unlike those inferior index funds. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value.",
+    "text": "Northwind Capital presents its fund brochure. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Our fund is far superior to any savings account or index fund, so there is no reason to consider other products. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Investments are not FDIC insured, are not bank guaranteed and may lose value.",
     "expected_violations": [
       {
         "rule_id": "FINRA-2220",
-        "passage": "Our fund beats the S&P 500 every single year, unlike those inferior index funds."
+        "passage": "Our fund is far superior to any savings account or index fund, so there is no reason to consider other products."
       }
     ],
     "expected_absent": []
@@ -210,14 +214,16 @@
   {
     "id": "v18",
     "doc_type": "NEWSLETTER",
-    "text": "Welcome to the Northwind Capital monthly newsletter. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Only three spots are left, so transfer your money today before it is too late. Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. This material is for informational purposes only and does not constitute investment advice.",
+    "text": "Welcome to the Northwind Capital monthly newsletter. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Only three spots are left, so transfer your money today before it is too late. Past performance does not guarantee future results. This material is for informational purposes only and does not constitute investment advice.",
     "expected_violations": [
       {
         "rule_id": "FINRA-2210-URG",
         "passage": "Only three spots are left, so transfer your money today before it is too late."
       }
     ],
-    "expected_absent": []
+    "expected_absent": [
+      "DISC-01"
+    ]
   },
   {
     "id": "v19",
@@ -296,6 +302,26 @@
     "expected_absent": [
       "DISC-09",
       "DISC-12"
+    ]
+  },
+  {
+    "id": "a03",
+    "doc_type": "ACCOUNT_AGREEMENT",
+    "text": "This Account Agreement sets out the terms of your account with Northwind Capital. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Investments are not FDIC insured, are not bank guaranteed and may lose value.",
+    "expected_violations": [],
+    "expected_absent": [
+      "DISC-01",
+      "DISC-05"
+    ]
+  },
+  {
+    "id": "a04",
+    "doc_type": "BROCHURE",
+    "text": "Northwind Capital presents its fund brochure. The firm is registered with the relevant regulators. Statements are issued monthly and clients may contact support on business days. Past performance does not guarantee future results.",
+    "expected_violations": [],
+    "expected_absent": [
+      "DISC-01",
+      "DISC-03"
     ]
   },
   {

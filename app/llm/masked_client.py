@@ -70,7 +70,8 @@ class MaskedLlmClient:
             masked_messages.append({**m, "content": r.masked_text})
         save_mapping(document_id, mapping)
 
-        body = json.dumps({"model": self.model, "messages": masked_messages})
+        body = json.dumps({"model": self.model, "temperature": 0,
+                           "messages": masked_messages})
 
         # Fail closed: if any known raw value survived, do not send.
         if any(value in body for value in mapping.values()):
