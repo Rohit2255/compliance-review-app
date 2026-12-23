@@ -3,7 +3,7 @@ import os
 import uuid
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.decisions import router as decisions_router
@@ -18,6 +18,7 @@ from app.pii.store import (load_cached_analysis, load_document, load_mapping,
 from app.rules.absence import check_absences
 from app.rules.loader import load_rules
 from app.precedents_api import router as precedents_router
+from app.extract import UnsupportedFileError, extract_text
 
 load_dotenv()
 logger = logging.getLogger("compliance")
@@ -47,6 +48,25 @@ def upload(body: UploadBody):
     save_mapping(document_id, result.mapping)
     save_document(document_id, result.masked_text)  # raw text is never stored
     return {"document_id": document_id, "pii_found": len(result.mapping)}
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+
+@app.post("/documents/upload-file")
+async def upload_file(file: UploadFile = File(...)):
+    data = await file.read()
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "File too large (max 10 MB).")
+    try:
+        text = extract_text(file.filename or "", data)
+    except UnsupportedFileError as e:
+        raise HTTPException(415, str(e))
+    except Exception:
+        raise HTTPException(422, "Could not read this file.")
+    if not text.strip():
+        raise HTTPException(422, "No text found in this file (scanned PDFs need OCR, "
+                                 "which is not supported).")
+    return upload(UploadBody(text=text))
 
 
 @app.get("/documents/{document_id}/masked")
