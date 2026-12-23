@@ -30,6 +30,9 @@ def rules_for_section(section, rules: dict) -> list:
     """Mock retriever: every rule applies to every section. Swapped for real retrieval later."""
     return list(rules.values())
 
+def neutralize_tags(text: str) -> str:
+    """Stop a document from closing the <document> block and smuggling in instructions."""
+    return re.sub(r"(?i)<\s*/?\s*document\s*>", "[document-tag]", text)
 
 def build_messages(section, rules: dict) -> list[dict]:
     rule_lines = "\n".join(
@@ -37,7 +40,7 @@ def build_messages(section, rules: dict) -> list[dict]:
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user",
-         "content": f"Rules:\n{rule_lines}\n\n<document>\n{section.text}\n</document>"},
+                  "content": f"Rules:\n{rule_lines}\n\n<document>\n{neutralize_tags(section.text)}\n</document>"},
     ]
 
 

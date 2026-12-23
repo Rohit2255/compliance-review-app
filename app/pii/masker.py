@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from app.pii.detector import detect
+from app.pii.normalize import normalize
 
 TOKEN_LABELS = {
     "PERSON": "CLIENT",
@@ -30,6 +31,7 @@ def resolve_overlaps(results):
 
 
 def mask(text: str, analyzer, existing: dict | None = None) -> MaskResult:
+    text = normalize(text)
     mapping = dict(existing or {})
     value_to_token = {}
     counters = {}
