@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compliance Review</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1c1e21; }
+  header { background: #1f2a44; color: #fff; padding: 14px 24px; font-size: 18px; }
+  main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+  .card { background: #fff; border: 1px solid #dde0e4; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  #drop { border: 2px dashed #9aa3b2; border-radius: 8px; padding: 28px; text-align: center; color: #556; cursor: pointer; }
+  #drop.over { background: #eef3ff; border-color: #3b6cf6; }
+  #doc { white-space: pre-wrap; line-height: 1.7; }
+  #status { margin: 8px 0; color: #445; }
+  .controls { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+  select, button { font-size: 14px; padding: 8px 12px; border-radius: 6px; border: 1px solid #b8bec9; background: #fff; }
+  button.primary { background: #3b6cf6; color: #fff; border-color: #3b6cf6; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #banner { display: none; background: #fff3cd; border: 1px solid #e8c766; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; }
+  mark.red { background: #ffd6d6; border-bottom: 2px solid #d92d20; }
+  mark.yellow { background: #fff3bf; border-bottom: 2px solid #e8a900; }
+  .flag { border-left: 4px solid; padding: 8px 12px; margin: 8px 0; background: #fafafa; }
+  .flag.v { border-color: #d92d20; }
+  .flag.a { border-color: #e8a900; }
+  .flag .title { font-weight: 600; }
+  .flag .meta { font-size: 12px; color: #667; margin-top: 4px; }
+  .flag .quote { font-style: italic; margin-top: 4px; }
+</style>
+</head>
+<body>
+<header>Compliance Document Review</header>
+<main>
+  <div class="card">
+    <div id="drop">Drag and drop a .txt, .pdf or .docx file here, or click to choose one</div>
+    <input type="file" id="file" accept=".txt,.pdf,.docx" hidden>
+    <div id="status"></div>
+    <div class="controls">
+      <label for="doctype">Document type:</label>
+      <select id="doctype">
+        <option value="INVESTMENT_AGREEMENT">Investment agreement</option>
+        <option value="ACCOUNT_AGREEMENT">Account agreement</option>
+        <option value="NEWSLETTER">Newsletter</option>
+        <option value="BROCHURE">Brochure</option>
+      </select>
+      <button id="analyze" class="primary" disabled>Analyze document</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Document</h3>
+    <div id="banner"></div>
+    <div id="doc">No document yet.</div>
+  </div>
+
+  <div class="card" id="flagsCard" style="display:none">
+    <h3>Findings</h3>
+    <div id="flags"></div>
+  </div>
+</main>
+<script>
+const drop = document.getElementById('drop');
+const input = document.getElementById('file');
+const statusEl = document.getElementById('status');
+const analyzeBtn = document.getElementById('analyze');
+const docEl = document.getElementById('doc');
+const banner = document.getElementById('banner');
+let currentId = null;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;   // textContent only: documents are untrusted
+  return e;
+}
+
+async function send(file) {
+  statusEl.textContent = 'Uploading...';
+  const form = new FormData();
+  form.append('file', file);
+  const r = await fetch('/documents/upload-file', { method: 'POST', body: form });
+  if (!r.ok) {
+    let msg = 'Upload failed';
+    try { msg = (await r.json()).detail || msg; } catch (e) {}
+    statusEl.textContent = 'Error: ' + msg;
+    return;
+  }
+  const info = await r.json();
+  currentId = info.document_id;
+  statusEl.textContent = 'Uploaded as document ' + info.document_id +
+                         ' (' + info.pii_found + ' PII items masked)';
+  const t = await (await fetch('/documents/' + currentId + '/rehydrated')).json();
+  banner.style.display = 'none';
+  document.getElementById('flagsCard').style.display = 'none';
+  renderDoc(t.text, []);
+  analyzeBtn.disabled = false;
+}
+
+function renderDoc(text, flags) {
+  // Violations first, then missing-disclosure passages; skip any range that overlaps one already placed.
+  const ordered = flags.filter(f => f.type !== 'ABSENCE').concat(flags.filter(f => f.type === 'ABSENCE'));
+  const ranges = [];
+  for (const f of ordered) {
+    if (f.start == null || f.end == null) continue;
+    if (ranges.some(r => f.start < r.end && f.end > r.start)) continue;
+    ranges.push({ start: f.start, end: f.end, cls: f.type === 'ABSENCE' ? 'yellow' : 'red' });
+  }
+  ranges.sort((a, b) => a.start - b.start);
+
+  docEl.textContent = '';
+  let pos = 0;
+  for (const r of ranges) {
+    docEl.appendChild(document.createTextNode(text.slice(pos, r.start)));
+    docEl.appendChild(el('mark', r.cls, text.slice(r.start, r.end)));
+    pos = r.end;
+  }
+  docEl.appendChild(document.createTextNode(text.slice(pos)));
+}
+
+function renderFlags(flags) {
+  const box = document.getElementById('flags');
+  box.textContent = '';
+  if (!flags.length) box.appendChild(el('div', '', 'No findings.'));
+  for (const f of flags) {
+    if (f.type === 'ABSENCE') {
+      const c = el('div', 'flag a');
+      c.appendChild(el('div', 'title', 'Missing disclosure ' + f.disclosure_id + ': ' + f.title));
+      c.appendChild(el('div', 'meta', 'Severity ' + f.severity + ' | semantic distance ' + f.semantic_distance));
+      if (f.closest_passage) c.appendChild(el('div', 'quote', 'Closest text found: "' + f.closest_passage + '"'));
+      box.appendChild(c);
+    } else {
+      const c = el('div', 'flag v');
+      c.appendChild(el('div', 'title', f.rule_id + ' - ' + f.severity));
+      c.appendChild(el('div', '', f.reason));
+      c.appendChild(el('div', 'quote', '"' + f.passage + '"'));
+      box.appendChild(c);
+    }
+  }
+  document.getElementById('flagsCard').style.display = 'block';
+}
+
+async function analyze() {
+  analyzeBtn.disabled = true;
+  statusEl.textContent = 'Analyzing... (this can take a few seconds)';
+  const type = document.getElementById('doctype').value;
+  const r = await fetch('/documents/' + currentId + '/analyze?doc_type=' + type, { method: 'POST' });
+  if (!r.ok) {
+    statusEl.textContent = 'Analysis failed (' + r.status + ')';
+    analyzeBtn.disabled = false;
+    return;
+  }
+  const body = await r.json();
+  if (body.status === 'ai_unavailable') {
+    banner.textContent = body.message;
+    banner.style.display = 'block';
+  } else {
+    banner.style.display = 'none';
+  }
+  renderDoc(body.text, body.flags);
+  renderFlags(body.flags);
+  statusEl.textContent = 'Document ' + currentId + ' analyzed.';
+  analyzeBtn.disabled = false;
+}
+
+analyzeBtn.addEventListener('click', analyze);
+drop.addEventListener('click', () => input.click());
+input.addEventListener('change', () => input.files[0] && send(input.files[0]));
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  if (e.dataTransfer.files[0]) send(e.dataTransfer.files[0]);
+});
+</script>
+</body>
+</html>

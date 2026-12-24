@@ -19,6 +19,9 @@ from app.rules.absence import check_absences
 from app.rules.loader import load_rules
 from app.precedents_api import router as precedents_router
 from app.extract import UnsupportedFileError, extract_text
+from pathlib import Path
+
+from fastapi.responses import FileResponse
 
 load_dotenv()
 logger = logging.getLogger("compliance")
@@ -39,6 +42,13 @@ def get_client() -> MaskedLlmClient:
 
 class UploadBody(BaseModel):
     text: str
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(STATIC_DIR / "index.html")    
 
 
 @app.post("/documents")
