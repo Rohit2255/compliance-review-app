@@ -1,0 +1,11 @@
+{
+  "name": "compliance-review-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI compliance document review: PII masking, grounded inspection, absence detection, eval harness",
+  "scripts": {
+    "eval": "python eval/run_eval.py",
+    "test": "pytest",
+    "start": "uvicorn app.main:app --reload"
+  }
+}

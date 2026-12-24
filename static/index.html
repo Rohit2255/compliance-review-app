@@ -13,18 +13,27 @@
   #doc { white-space: pre-wrap; line-height: 1.7; }
   #status { margin: 8px 0; color: #445; }
   .controls { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
-  select, button { font-size: 14px; padding: 8px 12px; border-radius: 6px; border: 1px solid #b8bec9; background: #fff; }
-  button.primary { background: #3b6cf6; color: #fff; border-color: #3b6cf6; cursor: pointer; }
+  select, button, textarea { font-size: 14px; padding: 8px 12px; border-radius: 6px; border: 1px solid #b8bec9; background: #fff; font-family: inherit; }
+  button { cursor: pointer; }
+  button.primary { background: #3b6cf6; color: #fff; border-color: #3b6cf6; }
+  button.approve { background: #1a7f37; color: #fff; border-color: #1a7f37; }
+  button.reject { background: #d92d20; color: #fff; border-color: #d92d20; }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 70px; }
   #banner { display: none; background: #fff3cd; border: 1px solid #e8c766; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; }
   mark.red { background: #ffd6d6; border-bottom: 2px solid #d92d20; }
-  mark.yellow { background: #fff3bf; border-bottom: 2px solid #e8a900; }
   .flag { border-left: 4px solid; padding: 8px 12px; margin: 8px 0; background: #fafafa; }
   .flag.v { border-color: #d92d20; }
   .flag.a { border-color: #e8a900; }
   .flag .title { font-weight: 600; }
   .flag .meta { font-size: 12px; color: #667; margin-top: 4px; }
   .flag .quote { font-style: italic; margin-top: 4px; }
+  .prec { border: 1px solid #dde0e4; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; color: #fff; }
+  .badge.REJECTED { background: #d92d20; }
+  .badge.APPROVED { background: #1a7f37; }
+  .badge.PENDING { background: #667; }
+  #decisionResult { margin-top: 10px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -56,6 +65,22 @@
     <h3>Findings</h3>
     <div id="flags"></div>
   </div>
+
+  <div class="card" id="precCard" style="display:none">
+    <h3>Similar past reviews</h3>
+    <div id="precs"></div>
+  </div>
+
+  <div class="card" id="decisionCard" style="display:none">
+    <h3>Your decision</h3>
+    <div>Current status: <span id="curDecision" class="badge PENDING">PENDING</span></div>
+    <p><textarea id="note" placeholder="Optional note for the record"></textarea></p>
+    <div class="controls">
+      <button id="approveBtn" class="approve">Approve document</button>
+      <button id="rejectBtn" class="reject">Reject document</button>
+    </div>
+    <div id="decisionResult"></div>
+  </div>
 </main>
 <script>
 const drop = document.getElementById('drop');
@@ -72,6 +97,7 @@ function el(tag, cls, text) {
   if (text !== undefined) e.textContent = text;   // textContent only: documents are untrusted
   return e;
 }
+function show(id, on) { document.getElementById(id).style.display = on ? 'block' : 'none'; }
 
 async function send(file) {
   statusEl.textContent = 'Uploading...';
@@ -90,27 +116,27 @@ async function send(file) {
                          ' (' + info.pii_found + ' PII items masked)';
   const t = await (await fetch('/documents/' + currentId + '/rehydrated')).json();
   banner.style.display = 'none';
-  document.getElementById('flagsCard').style.display = 'none';
+  show('flagsCard', false); show('precCard', false); show('decisionCard', false);
+  document.getElementById('note').value = '';
+  document.getElementById('decisionResult').textContent = '';
   renderDoc(t.text, []);
   analyzeBtn.disabled = false;
 }
 
 function renderDoc(text, flags) {
-  // Violations first, then missing-disclosure passages; skip any range that overlaps one already placed.
-  const ordered = flags.filter(f => f.type !== 'ABSENCE').concat(flags.filter(f => f.type === 'ABSENCE'));
+  // Only violations are highlighted. Missing disclosures have no text to mark.
   const ranges = [];
-  for (const f of ordered) {
+  for (const f of flags.filter(f => f.type !== 'ABSENCE')) {
     if (f.start == null || f.end == null) continue;
     if (ranges.some(r => f.start < r.end && f.end > r.start)) continue;
-    ranges.push({ start: f.start, end: f.end, cls: f.type === 'ABSENCE' ? 'yellow' : 'red' });
+    ranges.push({ start: f.start, end: f.end });
   }
   ranges.sort((a, b) => a.start - b.start);
-
   docEl.textContent = '';
   let pos = 0;
   for (const r of ranges) {
     docEl.appendChild(document.createTextNode(text.slice(pos, r.start)));
-    docEl.appendChild(el('mark', r.cls, text.slice(r.start, r.end)));
+    docEl.appendChild(el('mark', 'red', text.slice(r.start, r.end)));
     pos = r.end;
   }
   docEl.appendChild(document.createTextNode(text.slice(pos)));
@@ -135,7 +161,37 @@ function renderFlags(flags) {
       box.appendChild(c);
     }
   }
-  document.getElementById('flagsCard').style.display = 'block';
+  show('flagsCard', true);
+}
+
+async function loadPrecedents() {
+  const box = document.getElementById('precs');
+  box.textContent = '';
+  try {
+    const r = await fetch('/documents/' + currentId + '/precedents');
+    if (!r.ok) return;
+    const data = await r.json();
+    for (const p of data.precedents) {
+      const c = el('div', 'prec');
+      const head = el('div', '', '');
+      head.appendChild(el('span', 'badge ' + p.decision, p.decision));
+      head.appendChild(el('span', '', '  Doc #' + p.doc_id + ' - ' + p.title));
+      c.appendChild(head);
+      c.appendChild(el('div', 'quote', p.officer + ': ' + p.note));
+      c.appendChild(el('div', 'meta', 'Similarity ' + p.similarity));
+      box.appendChild(c);
+    }
+    show('precCard', data.precedents.length > 0);
+  } catch (e) { /* precedents are optional context */ }
+}
+
+async function loadDecision() {
+  const r = await fetch('/documents/' + currentId + '/decision');
+  if (!r.ok) return;
+  const d = await r.json();
+  const badge = document.getElementById('curDecision');
+  badge.textContent = d.decision;
+  badge.className = 'badge ' + d.decision;
 }
 
 async function analyze() {
@@ -157,11 +213,30 @@ async function analyze() {
   }
   renderDoc(body.text, body.flags);
   renderFlags(body.flags);
+  show('decisionCard', true);
+  await loadDecision();
+  await loadPrecedents();
   statusEl.textContent = 'Document ' + currentId + ' analyzed.';
   analyzeBtn.disabled = false;
 }
 
+async function decide(decision) {
+  const note = document.getElementById('note').value;
+  const r = await fetch('/documents/' + currentId + '/decision', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision: decision, note: note })
+  });
+  const out = document.getElementById('decisionResult');
+  if (!r.ok) { out.textContent = 'Could not record the decision (' + r.status + ').'; return; }
+  const d = await r.json();
+  out.textContent = 'Recorded: ' + d.decision + ' at ' + d.decided_at;
+  await loadDecision();
+}
+
 analyzeBtn.addEventListener('click', analyze);
+document.getElementById('approveBtn').addEventListener('click', () => decide('APPROVED'));
+document.getElementById('rejectBtn').addEventListener('click', () => decide('REJECTED'));
 drop.addEventListener('click', () => input.click());
 input.addEventListener('change', () => input.files[0] && send(input.files[0]));
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
