@@ -1,10 +1,9 @@
-# Compliance Document Review App
+﻿# Compliance Document Review App
 
 An AI-assisted pre-screening tool for compliance officers. Upload a client document, and the app masks personal data, checks the text against compliance rules, flags missing mandatory disclosures, shows similar past decisions, and leaves the final Approve or Reject to a human.
 
 All three services from the brief are implemented and tested.
 
-**Demo video:** (link to be added)
 
 ## How it works
 
