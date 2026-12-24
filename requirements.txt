@@ -1,0 +1,11 @@
+presidio-analyzer
+spacy
+fastapi
+uvicorn
+httpx
+python-dotenv
+python-multipart
+pypdf
+python-docx
+fastembed
+pytest
